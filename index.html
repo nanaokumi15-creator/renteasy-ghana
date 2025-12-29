@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>RentEasy Ghana</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#f4f4f4;margin:0}
+header{background:#006400;color:white;padding:15px;text-align:center}
+#app{max-width:480px;margin:auto;padding:15px}
+input,select,button{width:100%;padding:10px;margin:6px 0}
+button{background:#006400;color:white;border:none;border-radius:6px}
+.card{background:white;padding:10px;border-radius:8px;margin-top:10px}
+img{width:100%;border-radius:6px}
+.price{color:green;font-weight:bold}
+.small{font-size:13px;color:#555}
+.badge{background:#006400;color:white;padding:2px 6px;border-radius:4px;font-size:12px}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<header>
+<h2>🏠 RentEasy Ghana</h2>
+<p>Trusted rentals for everyone</p>
+</header>
+
+<div id="app">
+
+<!-- AUTH -->
+<div id="auth">
+<h3>Login / Sign up</h3>
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<select id="role">
+<option>Tenant</option>
+<option>Landlord</option>
+</select>
+<button onclick="login()">Continue</button>
+</div>
+
+<!-- MAIN -->
+<div id="main" class="hidden">
+
+<button onclick="logout()">🚪 Logout</button>
+
+<div id="landlord" class="hidden">
+<h3>Post Property</h3>
+<input id="title" placeholder="Title">
+<input id="city" placeholder="City / Area">
+<input id="price" type="number" placeholder="Price (GHS)">
+<select id="type">
+<option>Single Room</option>
+<option>Chamber & Hall</option>
+<option>Apartment</option>
+</select>
+<select id="beds">
+<option>1 Bedroom</option>
+<option>2 Bedrooms</option>
+<option>3 Bedrooms</option>
+</select>
+<select id="furnished">
+<option>Unfurnished</option>
+<option>Furnished</option>
+</select>
+<input id="image" placeholder="Image link">
+<input id="contact" placeholder="WhatsApp number">
+<label><input type="checkbox" id="negotiable"> Price Negotiable</label>
+<button onclick="addListing()">Submit</button>
+</div>
+
+<hr>
+
+<h3>Search Rentals</h3>
+<input id="searchCity" placeholder="City">
+<input id="maxPrice" type="number" placeholder="Max price">
+<select id="filterType">
+<option value="">Any type</option>
+<option>Single Room</option>
+<option>Chamber & Hall</option>
+<option>Apartment</option>
+</select>
+<button onclick="search()">Search</button>
+
+<div id="listings"></div>
+</div>
+
+</div>
+
+<script>
+let user=JSON.parse(localStorage.getItem("user"));
+let listings=JSON.parse(localStorage.getItem("listings"))||[];
+
+function login(){
+  user={email:email.value,role:role.value};
+  localStorage.setItem("user",JSON.stringify(user));
+  init();
+}
+
+function logout(){
+  localStorage.removeItem("user");
+  location.reload();
+}
+
+function init(){
+  auth.classList.add("hidden");
+  main.classList.remove("hidden");
+  if(user.role==="Landlord") landlord.classList.remove("hidden");
+  render(listings);
+}
+
+function save(){
+  localStorage.setItem("listings",JSON.stringify(listings));
+}
+
+function addListing(){
+  listings.push({
+    title:title.value,
+    city:city.value,
+    price:price.value,
+    type:type.value,
+    beds:beds.value,
+    furnished:furnished.value,
+    image:image.value,
+    contact:contact.value,
+    negotiable:negotiable.checked,
+    views:0,
+    approved:true
+  });
+  save();
+  alert("Listing added");
+}
+
+function render(data){
+  listingsDiv.innerHTML="";
+  data.forEach(l=>{
+    l.views++;
+    listingsDiv.innerHTML+=`
+    <div class="card">
+      ${l.image?`<img src="${l.image}">`:""}
+      <h4>${l.title} <span class="badge">Verified</span></h4>
+      <p class="small">${l.city} • ${l.type} • ${l.beds} • ${l.furnished}</p>
+      <p class="price">GHS ${l.price} ${l.negotiable?"(Negotiable)":""}</p>
+      <p class="small">Views: ${l.views}</p>
+      <a href="https://wa.me/${l.contact}" target="_blank">
+        <button>💬 WhatsApp</button>
+      </a>
+      <button onclick="alert('Reported')">🚩 Report</button>
+    </div>`;
+  });
+  save();
+}
+
+function search(){
+  const city=searchCity.value.toLowerCase();
+  const max=maxPrice.value;
+  const type=filterType.value;
+  const filtered=listings.filter(l=>
+    l.city.toLowerCase().includes(city) &&
+    (!max||l.price<=max) &&
+    (!type||l.type===type)
+  );
+  render(filtered);
+}
+
+if(user) init();
+</script>
+
+</body>
+</html>
